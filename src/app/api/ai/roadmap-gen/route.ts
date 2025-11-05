@@ -44,13 +44,19 @@ const RoadmapSchema = z.object({
 
 const parser = StructuredOutputParser.fromZodSchema(RoadmapSchema as any);
 
+
+console.log("DEPLOY:", process.env.AZURE_OPENAI_DEPLOYMENT_NAME);
+console.log("ENDPOINT:", process.env.AZURE_OPENAI_ENDPOINT);
+console.log("KEY?", !!process.env.AZURE_OPENAI_API_KEY);
+
+
 const model = new AzureChatOpenAI({
   azureOpenAIApiKey: process.env.AZURE_OPENAI_API_KEY,
-  azureOpenAIApiInstanceName: process.env.AZURE_OPENAI_INSTANCE_NAME,
+  azureOpenAIEndpoint: process.env.AZURE_OPENAI_ENDPOINT,
   azureOpenAIApiDeploymentName: process.env.AZURE_OPENAI_DEPLOYMENT_NAME,
-  azureOpenAIApiVersion: "2024-02-15-preview",
-  temperature: 0.3,
-  maxTokens: 2000,
+  azureOpenAIApiVersion: "2024-04-01-preview",
+  //temperature: 0.3,
+  //maxTokens: 2000,
 });
 
 export async function POST(req: Request) {

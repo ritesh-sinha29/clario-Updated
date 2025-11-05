@@ -63,7 +63,7 @@ const RoadmapMaker = () => {
   const [error, setError] = useState<string | null>(null);
 
   const [histRoadmap, setHistRoadmap] = useState<any[]>([]);
-
+  
   const userCareerFocuses =
     focus === "career/ path guidance" || focus === "choose career paths";
 
@@ -191,7 +191,7 @@ const RoadmapMaker = () => {
     <div className="w-full h-[calc(100vh-65px)] bg-gray-50 py-6 pl-3">
       <div className="flex w-full h-full gap-5">
         {/* LEFT SIDE */}
-        <div className="flex flex-col w-[32%] relative border border-slate-300 px-2 pt-3 pb-0 rounded-xl bg-white ">
+        <div className="flex flex-col w-[32%] relative border border-slate-300 px-2 pt-3 pb-0 rounded-xl bg-white">
           <h2 className="text-2xl font-semibold font-sora text-center">
             AI Roadmap Maker{" "}
             <LuWorkflow className="inline ml-2 text-blue-500" />
@@ -298,7 +298,7 @@ const RoadmapMaker = () => {
               {/* NEW: Level & Timeframe Selectors */}
               <div className="grid grid-cols-2 gap-2 px-2 mb-2">
                 <Select value={startingLevel} onValueChange={setStartingLevel}>
-                  <SelectTrigger className="h-9 text-xs bg-white text-gray-800 border-gray-300 font-inter">
+                  <SelectTrigger className="h-8 text-xs bg-gray-700 text-white border-gray-600">
                     <SelectValue placeholder="Starting" />
                   </SelectTrigger>
                   <SelectContent>
