@@ -268,7 +268,7 @@ G --> H[Market Ready]
 | **Rohit Pyla** | Flutter Developer | LPU (CSE 2nd Year) | 
 | **Ayushi Rajput** | Fullstack Developer | Tula's Institute, Dehradun (CSE 2nd Year) | 
 | **Anurag** | Developer | LPU (CSE 2nd Year) |
-
+| **Sandeep** | UI/UX, FLUTTER | LPU (CSE 2nd Year) |
 ---
 
 ## 🏆 Achievements
