@@ -1,4 +1,4 @@
-# 🎯 Clario - One Stop Career Platform
+# 🎯🎓 Clario - One Stop Career Platform
 
 > **Clarity today, Success follows tomorrow**
 
