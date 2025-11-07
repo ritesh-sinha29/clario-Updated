@@ -245,7 +245,7 @@ G --> H[Market Ready]
 
 ### Phase 2 (Current - 30-90 Days)
 - 🔄 User experience refinement
-- 🔄 Partnership with IIT Bombay and 3+ colleges
+- 🔄 Partnership with colleges and Mentors
 - 🔄 Expand to 10th-grade students
 - 🔄 Enhanced personalization features
 
