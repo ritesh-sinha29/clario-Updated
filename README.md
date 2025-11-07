@@ -8,7 +8,7 @@
 An AI-powered career guidance platform that helps students navigate their career journey from confusion to clarity. Built by **Team ROX** for multiple hackathons including Build with Gemini, IIT Bombay Techfest 2025, and SatHack.
 
 
-                                <img align="center" src="public/Loginpage.png" alt="Login Page" width="300">
+  <img align="center" src="public/Loginpage.png" alt="Login Page" width="300">
 
 
 ## 🚀 Problem Statement
