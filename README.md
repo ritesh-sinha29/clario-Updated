@@ -263,7 +263,7 @@ G --> H[Market Ready]
 |------|------|---------|
 | **Ronit Rai** | Team Leader | LPU (CSE 2nd Year) |
 | **Ritesh Sinha** | FullStack Dev & Researcher | SSAIET, Navsari (CSE 2nd Year) | 
-| **Riya** | UI&UX dev | LPU (CSE 2nd Year) | 
+| **Riya** | UI/UX & R&D | LPU (CSE 2nd Year) | 
 | **Harsh** | Developer | LPU (CSE 2nd Year) | 
 | **Rohit Pyla** | Flutter Developer | LPU (CSE 2nd Year) | 
 | **Ayushi Rajput** | Fullstack Developer | Tula's Institute, Dehradun (CSE 2nd Year) | 
