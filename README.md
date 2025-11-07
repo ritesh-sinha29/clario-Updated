@@ -2,8 +2,8 @@
 
 > **Clarity today, Success follows tomorrow**
 
-[![Demo Video](https://img.shields.io/badge/Demo-Watch%20Video-red?style=for-the-badge&logo=youtube)](https://youtu.be/09U9jo7paM4)
-[![Live Demo](https://img.shields.io/badge/Live-Demo-blue?style=for-the-badge&logo=vercel)](https://clario-career-platform.vercel.app/)
+[![Demo Video](https://img.shields.io/badge/Demo-Watch%20Video-red?style=for-the-badge&logo=youtube)](https://youtu.be/09U9jo7paM4?si=jtQDJx4F8rH7mFd-)
+[![Live Demo](https://img.shields.io/badge/Live-Demo-blue?style=for-the-badge&logo=vercel)]( - )
 
 An AI-powered career guidance platform that helps students navigate their career journey from confusion to clarity. Built by **Team ROX** for multiple hackathons including Build with Gemini, IIT Bombay Techfest 2025, and SatHack.
 
@@ -173,8 +173,8 @@ Unlike other platforms that provide isolated solutions, Clario offers:
 
 1. **Clone the repository**
 ```bash
-git clone https://github.com/your-username/clario.git
-cd clario
+git clone https://github.com/ritesh-sinha29/clario-ai-powered-career-guidance-app
+cd clario-ai-powered-career-guidance-app
 ```
 
 2. **Install dependencies**
@@ -344,7 +344,6 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 *Transforming career confusion into clarity*
 
-[![GitHub Stars](https://img.shields.io/github/stars/ritesh-sinha29/clario?style=social)](https://github.com/ritesh-sinha29/clario-ai-powered-career-guidance-app)
-[![Twitter Follow](https://img.shields.io/twitter/follow/clario?style=social)](https://twitter.com/clario)
+[![GitHub Stars](https://img.shields.io/github/stars/ritesh-sinha29/clario-ai-powered-career-guidance-app?style=social)](https://github.com/ritesh-sinha29/clario-ai-powered-career-guidance-app)
 
 </div>
