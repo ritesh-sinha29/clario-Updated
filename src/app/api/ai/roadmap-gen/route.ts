@@ -119,13 +119,17 @@ ${formatInstructions}
 `;
 
     const firstResponse = await model.invoke(firstPrompt);
-    
+    // Try to repair raw JSON from first LLM
     let repairedJSON: string;
     try {
       repairedJSON = jsonrepair(firstResponse.content as string);
     } catch {
       repairedJSON = firstResponse.content as string;
     }
+
+    // console.log("First LLM raw (possibly incomplete):", repairedJSON);
+
+    // Second LLM to check and complete if necessary
 
     const secondPrompt = `
 Here is the generated roadmap JSON for "${field}" (${startingLevel} to ${targetLevel}):
@@ -181,7 +185,7 @@ ${formatInstructions}
     return NextResponse.json(
       { 
         error: error.message,
-        details: "Failed to generate roadmap. Please check your Azure OpenAI configuration and API keys."
+        details: "Failed to generate roadmap."
       }, 
       { status: 500 }
     );

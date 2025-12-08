@@ -37,6 +37,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { time } from "console";
+import { useRouter } from "next/navigation";
+import { se } from "date-fns/locale";
 
 const steps = [
   "Getting tools ready...",
@@ -48,6 +51,7 @@ const steps = [
 const RoadmapMaker = () => {
   const { user, loading } = useUserData();
   const focus = user?.mainFocus?.toLowerCase();
+  const router = useRouter();
   const [careerSkillOptions, setCareerSkillOptions] = useState<string[]>([]);
   const [quizDataLoading, setQuizDataLoading] = useState(false);
   const supabase = createClient();
@@ -55,17 +59,20 @@ const RoadmapMaker = () => {
   const [showSuggestions, setShowSuggestions] = useState(false);
 
   const [field, setField] = useState("");
-  const [startingLevel, setStartingLevel] = useState("Beginner");
-  const [targetLevel, setTargetLevel] = useState("Professional");
-  const [timeframe, setTimeframe] = useState("6 months");
   const [loadingRoadmap, setLoadingRoadmap] = useState(false);
-  const [roadmap, setRoadmap] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
 
+  // =============================================
+  const [roadmap, setRoadmap] = useState<any>(null);
   const [histRoadmap, setHistRoadmap] = useState<any[]>([]);
-  
-  const userCareerFocuses =
-    focus === "career/ path guidance" || focus === "choose career paths";
+  const [roadmapId, setRoadmapId] = useState<any | null>(null);
+  const [isstarted, setIsstarted] = useState<boolean>(false);
+
+
+  // ===============TOOLS================
+  const [openTools, setOpenTools] = useState(false);
+  const [timeline, setTimeline] = useState("");
+  const [mode, setMode] = useState("");
 
   // to show loading text-----------------------------
   const [stepIndex, setStepIndex] = useState(0);
@@ -87,7 +94,77 @@ const RoadmapMaker = () => {
     };
   }, [loadingRoadmap, steps.length]);
 
-  // ==================================
+  // ====================================
+
+  useEffect(() => {
+    if (!user?.id) return;
+
+    const fetchData = async () => {
+      setQuizDataLoading(true);
+      const data = await getUserQuizData(user.id);
+      // setQuizData(data);
+
+      if (data.length > 0) {
+        const firstQuiz = data[0];
+        const options = firstQuiz.quizInfo?.careerOptions;
+
+        if (Array.isArray(options)) {
+          setCareerSkillOptions(options);
+        }
+      }
+      setQuizDataLoading(false);
+    };
+
+    fetchData();
+  }, [user?.id]);
+
+  // =====================================
+
+  // Maker roadmap From AI and Insert to supabase
+  const fetchRoadmap = async () => {
+    if (!field.trim()) return;
+    setRoadmapId(null);
+    setLoadingRoadmap(true);
+    setError(null);
+    setRoadmap(null);
+
+    try {
+      // const res = await axios.post("/api/ai/roadmap-gen", { field });
+      // console.log("=========Fetching roadmap for========= :", field, timeline, mode);
+      if (!timeline || !mode) {
+        toast.error("Please select timeline and mode from filters");
+        setLoadingRoadmap(false);
+        return;
+      }
+      const res = await axios.post("/api/ai/roadmap-gen", {
+        field,
+        timeline,
+        mode,
+      });
+      const roadmapJson = res.data;
+      setRoadmap(roadmapJson);
+
+      const { data: insertedRows, error: insertError } = await supabase
+        .from("roadmapUsers")
+        .insert([
+          {
+            user_id: user?.id,
+            roadmap_data: roadmapJson,
+            mode: mode,
+            timeline: timeline,
+          },
+        ])
+        .select();
+
+      if (insertError) throw insertError;
+      setRoadmapId(insertedRows?.[0]?.id);
+    } catch (err: any) {
+      setError(err.response?.data?.error || "Something went wrong");
+    } finally {
+      setLoadingRoadmap(false);
+    }
+  };
+  // ======================================
   // HISTORY ROADMAP
   useEffect(() => {
     const fetchRoadmaps = async () => {
@@ -104,75 +181,40 @@ const RoadmapMaker = () => {
 
     fetchRoadmaps();
   }, [user?.id]);
-
-  // ====================================
-
-  useEffect(() => {
-    if (!user?.id) return;
-
-    const fetchData = async () => {
-      setQuizDataLoading(true);
-      const data = await getUserQuizData(user.id);
-      // setQuizData(data);
-
-      //careerOptions--------------
-      if (data.length > 0 && userCareerFocuses) {
-        const firstQuiz = data[0];
-        const options = firstQuiz.quizInfo?.careerOptions;
-
-        if (Array.isArray(options)) {
-          setCareerSkillOptions(options);
-        }
-      }
-      setQuizDataLoading(false);
-    };
-
-    fetchData();
-  }, [user?.id]);
-
-  const fetchRoadmap = async () => {
-    if (!field.trim()) {
-      toast.error("Please enter a career field or goal");
-      return;
-    }
-    
-    setLoadingRoadmap(true);
-    setError(null);
-    setRoadmap(null);
-
-    try {
-      const res = await axios.post("/api/ai/roadmap-gen", {
-        field,
-        startingLevel,
-        targetLevel,
-        timeframe,
-      });
-      const roadmapJson = res.data;
-      setRoadmap(roadmapJson);
-
-      const { error: insertError } = await supabase
-        .from("roadmapUsers")
-        .insert([
-          {
-            user_id: user?.id,
-            roadmap_data: roadmapJson,
-          },
-        ]);
-
-      if (insertError) throw insertError;
-      toast.success("Roadmap generated successfully!");
-    } catch (err: any) {
-      const errorMsg = err.response?.data?.error || "Something went wrong";
-      setError(errorMsg);
-      toast.error(errorMsg);
-    } finally {
-      setLoadingRoadmap(false);
-    }
-  };
   // ======================================
   const SetHistoryRoadmap = async (item: any) => {
     toast.success("Roadmap loaded successfully!");
     setRoadmap(item.roadmap_data);
+    setRoadmapId(item.id);
+    setIsstarted(item.isStarted);
+  };
+
+  // ===================================
+  // ===================START THE ROADMAP===============
+  const handleStart = async () => {
+    if (!roadmapId) {
+      toast.error("No roadmap selected.");
+      return;
+    }
+
+    const { error } = await supabase
+      .from("roadmapUsers")
+      .update({ isStarted: true })
+      .eq("id", roadmapId);
+
+    if (error) {
+      toast.error("Failed to start roadmap");
+    } else {
+      setIsstarted(true);
+      toast("Roadmap has been started", {
+        description: " You can track your progress in the my tracks",
+        style: { borderRadius: "8px", background: "#000", color: "#fff" },
+        action: {
+          label: "Undo",
+          onClick: () => console.log("Undo"),
+        },
+      });
+    }
   };
 
   if (loading) {
@@ -191,24 +233,23 @@ const RoadmapMaker = () => {
     <div className="w-full h-[calc(100vh-65px)] bg-gray-50 py-6 pl-3">
       <div className="flex w-full h-full gap-5">
         {/* LEFT SIDE */}
-        <div className="flex flex-col w-[32%] relative border border-slate-300 px-2 pt-3 pb-0 rounded-xl bg-white">
-          <h2 className="text-2xl font-semibold font-sora text-center">
+        <div className="flex flex-col w-[32%] relative border border-slate-300 px-2 pt-3 pb-0 rounded-xl bg-white ">
+          <h2 className="text-3xl font-semibold font-sora text-center">
             AI Roadmap Maker{" "}
             <LuWorkflow className="inline ml-2 text-blue-500" />
           </h2>
-          <p className="mt-3 font-inter text-base text-center">
-            Level up your career with AI-powered roadmaps. Personalised guidance
-            for your path.
+          <p className="mt-3 font-inter text-base tracking-tight text-center">
+            Level up your career with AI-powered 3D Roadmaps.
           </p>
           <Tabs
             defaultValue="suggestions"
-            className="w-full flex flex-col items-center mt-6"
+            className="w-full flex flex-col items-center mt-3"
           >
             {/* Tabs header */}
             <TabsList className="grid grid-cols-2 w-full  bg-gray-100 rounded-md">
               <TabsTrigger
                 value="history"
-                className="flex items-center justify-center gap-2 data-[state=active]:bg-slate-800 data-[state=active]:text-white text-sm font-inter py-2 rounded-md transition-all"
+                className="flex items-center justify-center gap-2 data-[state=active]:bg-slate-800 data-[state=active]:text-white text-sm font-inter  rounded-md transition-all"
               >
                 <LuHistory size={18} />
                 History
@@ -216,7 +257,7 @@ const RoadmapMaker = () => {
 
               <TabsTrigger
                 value="suggestions"
-                className="flex items-center justify-center gap-2 data-[state=active]:bg-slate-800 data-[state=active]:text-white text-sm font-inter py-2 rounded-md transition-all"
+                className="flex items-center justify-center gap-2 data-[state=active]:bg-slate-800 data-[state=active]:text-white text-sm font-inter rounded-md transition-all"
               >
                 <Activity size={18} />
                 Suggestions
@@ -231,7 +272,11 @@ const RoadmapMaker = () => {
                     <div
                       key={item.id}
                       onClick={() => SetHistoryRoadmap(item)}
-                      className="border rounded-lg p-2 hover:bg-gray-50 bg-white cursor-pointer flex justify-between items-center transition-all"
+                      className={`border rounded-lg p-2 cursor-pointer flex justify-between items-center transition-all ${
+                        item.isStarted || isstarted
+                          ? "bg-blue-50 border-blue-400"
+                          : "bg-white hover:bg-gray-50"
+                      }`}
                     >
                       <div>
                         <h3 className="text-sm capitalize font-inter tracking-tight">
@@ -241,6 +286,9 @@ const RoadmapMaker = () => {
                         <p className="text-xs text-gray-600 font-sora">
                           {new Date(item.created_at).toLocaleDateString()}
                         </p>
+                        <span className="font-inter text-blue-600 text-sm">
+                          {item.isStarted && "Active"}
+                        </span>
                       </div>
                     </div>
                   ))}
@@ -286,82 +334,100 @@ const RoadmapMaker = () => {
             </TabsContent>
           </Tabs>
 
-          <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 w-full max-w-[480px] mx-auto">
-            <div className="bg-slate-800 rounded-md pb-2 pt-3 px-2">
-              <div className="flex items-center justify-between px-6 mb-2">
-                <p className="font-inter text-sm text-white tracking-tight">
-                  Roadmap Maker
-                </p>
-                <p className="text-gray-200 font-sora text-sm">15 coins</p>
-              </div>
+          {/* ====================TEXTAREA BOX======================== */}
 
-              {/* NEW: Level & Timeframe Selectors */}
-              <div className="grid grid-cols-2 gap-2 px-2 mb-2">
-                <Select value={startingLevel} onValueChange={setStartingLevel}>
-                  <SelectTrigger className="h-8 text-xs bg-gray-700 text-white border-gray-600">
-                    <SelectValue placeholder="Starting" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Complete Beginner">Complete Beginner</SelectItem>
-                    <SelectItem value="Beginner">Beginner</SelectItem>
-                    <SelectItem value="Intermediate">Intermediate</SelectItem>
-                    <SelectItem value="Advanced">Advanced</SelectItem>
-                  </SelectContent>
-                </Select>
-
-                <Select value={targetLevel} onValueChange={setTargetLevel}>
-                  <SelectTrigger className="h-8 text-xs bg-gray-700 text-white border-gray-600">
-                    <SelectValue placeholder="Target" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Intermediate">Intermediate</SelectItem>
-                    <SelectItem value="Advanced">Advanced</SelectItem>
-                    <SelectItem value="Professional">Professional</SelectItem>
-                    <SelectItem value="Expert">Expert</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="px-2 mb-2">
-                <Select value={timeframe} onValueChange={setTimeframe}>
-                  <SelectTrigger className="h-8 text-xs bg-gray-700 text-white border-gray-600">
-                    <SelectValue placeholder="Timeframe" />
+          <div className="mt-auto pb-2 w-full max-w-[480px] mx-auto">
+            <div
+              className={`overflow-hidden transition-[height,opacity] duration-300 ease-in-out bg-white rounded-lg border border-t-4 border-t-slate-800
+  ${openTools ? "h-[68px] opacity-100" : "h-0 opacity-0"}
+`}
+            >
+              <div className="flex items-center justify-center gap-6 py-3">
+                <Select value={timeline} onValueChange={setTimeline}>
+                  <SelectTrigger className="w-[140px] bg-blue-50 font-inter text-xs">
+                    <SelectValue placeholder="Timeline" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="3 months">3 months</SelectItem>
                     <SelectItem value="6 months">6 months</SelectItem>
                     <SelectItem value="1 year">1 year</SelectItem>
-                    <SelectItem value="2 years">2 years</SelectItem>
                   </SelectContent>
                 </Select>
+
+                <Select value={mode} onValueChange={setMode}>
+                  <SelectTrigger className="w-[140px] bg-blue-50 font-inter text-xs">
+                    <SelectValue placeholder="Mode" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Beginner">Beginner</SelectItem>
+                    <SelectItem value="Intermediate">Intermediate</SelectItem>
+                    <SelectItem value="Advance">Advance</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {/* =================TEXTAREA================= */}
+
+            <div className="bg-slate-800 rounded-md pb-2 pt-3 px-2">
+              <div className="flex items-center justify-between px-6 mb-2">
+                {roadmapId && !isstarted && (
+                  <Button
+                    onClick={handleStart}
+                    size="sm"
+                    variant="outline"
+                    className="text-xs font-inter cursor-pointer"
+                  >
+                    Start Roadmap <LuChevronRight size={16} />
+                  </Button>
+                )}
+
+                {roadmapId && isstarted && (
+                  <Button
+                    onClick={() => router.push("/home/my-tracks")}
+                    size="sm"
+                    variant="outline"
+                    className="text-xs font-inter cursor-pointer"
+                  >
+                    Continue <LuChevronRight size={16} />
+                  </Button>
+                )}
+
+                {!roadmapId && (
+                  <p className="font-inter text-sm text-white">Roadmap Maker</p>
+                )}
+
+                <p className="text-gray-200 font-sora text-sm">10 coins</p>
               </div>
 
               <div className="relative">
                 <Textarea
-                  placeholder="e.g., DevOps Engineer, Full Stack Developer"
+                  placeholder="Devops Engineer"
                   rows={60}
                   value={field}
                   onChange={(e) => setField(e.target.value)}
-                  className="resize-none h-[105px] bg-gray-50 placeholder:text-gray-400 text-black font-sora text-sm"
+                  className={`resize-none transition-[height] duration-300 ease-in-out ${
+                    openTools ? "h-[85px]" : "h-[110px]"
+                  } bg-gray-50 placeholder:text-gray-400 text-black font-sora text-sm`}
                 />
 
                 <div className="absolute bottom-2 left-4">
-                  <div className="flex items-center gap-2 bg-blue-50 px-3 py-1 rounded-full border border-blue-500 text-blue-500">
+                  <div
+                    className="flex items-center gap-2 bg-blue-50 px-3 py-1 rounded-full border border-blue-500 text-blue-500 cursor-pointer"
+                    onClick={() => setOpenTools(!openTools)}
+                  >
                     <LuCombine size={18} />
-                    <p className="text-sm tracking-tight">Tool</p>
+                    <p className="text-sm tracking-tight">Filters</p>
                   </div>
                 </div>
+
                 <div className="absolute bottom-2 right-4">
                   <Button
-                    className="flex items-center gap-2 bg-blue-100 p-2 rounded  text-gray-600 hover:text-white cursor-pointer"
+                    className="flex items-center gap-2 bg-blue-100 p-2 rounded text-gray-600 hover:text-white cursor-pointer"
                     onClick={fetchRoadmap}
-                    disabled={loadingRoadmap}
+                    disabled={loading}
                   >
-                    {loadingRoadmap ? (
-                      <Loader2 size={18} className="animate-spin" />
-                    ) : (
-                      <LucideSendHorizontal size={18} className="-rotate-45" />
-                    )}
+                    <LucideSendHorizontal size={18} className="-rotate-45" />
                   </Button>
                 </div>
               </div>
