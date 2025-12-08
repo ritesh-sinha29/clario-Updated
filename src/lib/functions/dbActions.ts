@@ -407,6 +407,66 @@ export async function paginatedColleges(
   return data as College[];
 }
 
+// Fetch nearby colleges based on user's coordinates and degrees
+export async function getNearbyColleges(
+  latitude: number,
+  longitude: number,
+  page: number = 1,
+  limit: number = 6,
+  collegeType?: string | null,
+  degrees?: string[]
+): Promise<College[]> {
+  const supabase = createClient();
+  const from = (page - 1) * limit;
+  const to = from + limit - 1;
+
+  try {
+    // 1️⃣ Convert coordinates → state name using Nominatim
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`
+    );
+    const data = await res.json();
+    const state = data?.address?.state?.toLowerCase() || null;
+
+    if (!state) {
+      console.warn("⚠️ Could not resolve state from coordinates");
+      return [];
+    }
+
+    console.log("📍 User state from coordinates:", state);
+
+    // 2️⃣ Fetch colleges by state
+    let query = supabase.from("colleges").select("*");
+
+    if (collegeType) {
+      query = query.eq("type", collegeType.toLowerCase());
+    }
+
+    query = query.ilike("location", `%${state}%`);
+
+    // 3️⃣ Filter by degrees if provided
+    if (degrees && degrees.length > 0) {
+      const degreeFilters = degrees.map(deg => `best_suit_for.cs.{"${deg.toLowerCase()}"}`).join(",");
+      query = query.or(degreeFilters);
+    }
+
+    const { data: colleges, error } = await query
+      .order("id", { ascending: true })
+      .range(from, to);
+
+    if (error) {
+      console.error("❌ Error fetching nearby colleges:", error);
+      return [];
+    }
+
+    console.log("✅ Nearby colleges fetched:", colleges?.length || 0);
+    return colleges as College[];
+  } catch (err) {
+    console.error("❌ Error in getNearbyColleges:", err);
+    return [];
+  }
+}
+
 // ---------------------------------------CACHED VERSION MENTORS PAGINATED
 // export async function getAllMentorsPaginated(
 //   page: number = 1,
