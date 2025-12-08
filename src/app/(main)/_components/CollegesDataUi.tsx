@@ -24,7 +24,6 @@ import { useQuizData } from "@/context/userQuizProvider";
 import { QuizCollegeQues } from "@/lib/types/allTypes";
 import { useUserData } from "@/context/UserDataProvider";
 import { LuWalletCards } from "react-icons/lu";
-import { useRef } from "react";
 
 const quizDataCollege: QuizCollegeQues[] = [
   {
@@ -92,7 +91,6 @@ export default function CollegesList() {
   const [loading, setLoading] = useState(false);
   const { quizData } = useQuizData();
   const { user } = useUserData();
-  const initializationRef = useRef(false);
 
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -139,19 +137,14 @@ export default function CollegesList() {
   // ==================================
 
   useEffect(() => {
-    // Only initialize once to prevent multiple calls
-    if (initializationRef.current) return;
-    
     // Auto-fetch nearby colleges on page load if user has location
     if (user?.latitude && user?.longitude && user?.id) {
       console.log("🎯 Auto-fetching nearby colleges on mount for user:", user.id);
-      initializationRef.current = true;
       setNearbyActive(true);
       loadMoreColleges(1, true, "", collegeType, true);
     } else if (!user?.latitude || !user?.longitude) {
       // Fallback to regular colleges if no location
       console.log("📍 No user location available, fetching all colleges");
-      initializationRef.current = true;
       loadMoreColleges(1, true);
     }
   }, [user?.id, user?.latitude, user?.longitude]);
@@ -159,20 +152,17 @@ export default function CollegesList() {
   const loadMoreColleges = async (
     pageNum: number,
     reset = false,
-    locationSearch?: string | null,
-    collegeType?: string | null,
-    useNearby: boolean = false
+    locationSearch = "",
+    collegeType: string | null = null,
+    useNearby = false
   ) => {
-    console.log("🔄 loadMoreColleges called:", { pageNum, reset, useNearby, locationSearch, collegeType });
     setLoading(true);
     let newColleges: College[] = [];
 
     if (useNearby && user?.latitude && user?.longitude) {
       // 📍 Fetch nearby colleges based on user coordinates and AI suggested degrees
       console.log("📍 Fetching nearby colleges for user:", user.id);
-      console.log("📍 User coordinates:", { latitude: user.latitude, longitude: user.longitude });
       const degrees = quizData?.quizInfo?.degree || [];
-      console.log("🎓 AI suggested degrees:", degrees);
       newColleges = await getNearbyColleges(
         user.latitude,
         user.longitude,
@@ -181,17 +171,14 @@ export default function CollegesList() {
         collegeType || undefined,
         degrees.length > 0 ? degrees : undefined
       );
-      console.log("✅ Nearby colleges fetched:", newColleges.length);
     } else {
       // 🔍 Fetch colleges by search query or all colleges
-      console.log("🔍 Fetching all/search colleges");
       newColleges = await paginatedColleges(
         pageNum,
         6,
         locationSearch || undefined,
         collegeType || undefined
       );
-      console.log("✅ Colleges fetched:", newColleges.length);
     }
 
     setColleges((prev) => (reset ? newColleges : [...prev, ...newColleges]));
@@ -207,19 +194,11 @@ export default function CollegesList() {
     const newType = collegeType === type ? null : type;
     setCollegeType(newType);
     setPage(1);
-    loadMoreColleges(1, true, searchQuery, newType!, nearbyActive);
+    loadMoreColleges(1, true, searchQuery, newType, nearbyActive);
   };
 
   const handleNearbyToggle = () => {
-    console.log("🔘 Fetch Colleges button clicked");
     const newNearbyState = !nearbyActive;
-    console.log("📍 Current nearbyActive:", nearbyActive, "→ New state:", newNearbyState);
-    console.log("👤 User data:", { 
-      id: user?.id, 
-      latitude: user?.latitude, 
-      longitude: user?.longitude 
-    });
-    
     setNearbyActive(newNearbyState);
     setPage(1);
 
@@ -227,16 +206,13 @@ export default function CollegesList() {
       // Fetch nearby colleges
       if (!user?.latitude || !user?.longitude) {
         console.warn("⚠️ User location not available");
-        console.warn("📍 User object:", user);
         alert("Please enable location access to fetch nearby colleges");
         setNearbyActive(false);
         return;
       }
-      console.log("✅ User location available, fetching nearby colleges");
       loadMoreColleges(1, true, "", collegeType, true);
     } else {
       // Fetch all colleges
-      console.log("🔄 Switching back to all colleges");
       loadMoreColleges(1, true, searchQuery, collegeType, false);
     }
   };
