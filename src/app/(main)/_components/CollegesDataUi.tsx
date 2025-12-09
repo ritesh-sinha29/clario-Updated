@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { paginatedColleges, getNearbyColleges } from "@/lib/functions/dbActions";
+import axios from "axios";
+import { getNearbyColleges } from "@/lib/functions/dbActions";
 import type { College } from "@/lib/types/allTypes";
 import Image from "next/image";
 import { LuActivity, LuChevronRight, LuPi, LuPin } from "react-icons/lu";
@@ -24,6 +25,7 @@ import { useQuizData } from "@/context/userQuizProvider";
 import { QuizCollegeQues } from "@/lib/types/allTypes";
 import { useUserData } from "@/context/UserDataProvider";
 import { LuWalletCards } from "react-icons/lu";
+
 
 const quizDataCollege: QuizCollegeQues[] = [
   {
@@ -172,13 +174,23 @@ export default function CollegesList() {
         degrees.length > 0 ? degrees : undefined
       );
     } else {
-      // 🔍 Fetch colleges by search query or all colleges
-      newColleges = await paginatedColleges(
-        pageNum,
-        6,
-        locationSearch || undefined,
-        collegeType || undefined
-      );
+      // 🔍 Fetch colleges using Azure Search API (with fallback to Supabase)
+      try {
+        const params = new URLSearchParams();
+        params.set("page", pageNum.toString());
+        params.set("limit", "6");
+        if (locationSearch) params.set("location", locationSearch);
+        if (collegeType) params.set("type", collegeType);
+
+        const res = await axios.get<{ source: string; colleges: College[]; totalCount: number }>(
+          `/api/azure-search/colleges?${params.toString()}`
+        );
+        console.log(`Colleges fetched from: ${res.data.source}`);
+        newColleges = res.data.colleges;
+      } catch (error) {
+        console.error("Error fetching colleges:", error);
+        newColleges = [];
+      }
     }
 
     setColleges((prev) => (reset ? newColleges : [...prev, ...newColleges]));
@@ -336,11 +348,10 @@ export default function CollegesList() {
             </div>
             <Button
               onClick={handleNearbyToggle}
-              className={`font-inter text-sm cursor-pointer flex items-center transition-all duration-200 transform hover:scale-105 ${
-                nearbyActive
-                  ? "bg-gradient-to-r from-blue-400 to-blue-600 text-white shadow-lg hover:shadow-xl hover:from-blue-500 hover:to-blue-700"
-                  : "bg-white border-2 border-blue-300 text-blue-600 hover:bg-blue-50 hover:border-blue-500 hover:shadow-md"
-              }`}
+              className={`font-inter text-sm cursor-pointer flex items-center transition-all duration-200 transform hover:scale-105 ${nearbyActive
+                ? "bg-gradient-to-r from-blue-400 to-blue-600 text-white shadow-lg hover:shadow-xl hover:from-blue-500 hover:to-blue-700"
+                : "bg-white border-2 border-blue-300 text-blue-600 hover:bg-blue-50 hover:border-blue-500 hover:shadow-md"
+                }`}
               variant="outline"
             >
               Fetch Colleges <Building2 className="ml-2" />
@@ -415,70 +426,70 @@ export default function CollegesList() {
       {/* Grid - Only show when not in nearby mode */}
       {!nearbyActive && (
         <>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {colleges.map((college) => (
-            <div
-              key={college.id}
-              className="border rounded-lg p-4 border-b-4 border-b-blue-500 shadow-sm hover:shadow-md bg-white relative overflow-hidden flex flex-col h-[290px]"
-            >
-              {/* <div className="w-40 h-20 rounded-full absolute -top-7 -left-5 bg-blue-500 opacity-15 blur-xl"></div> */}
-              <h2 className="font-semibold text-lg font-inter tracking-tight line-clamp-2  capitalize">
-                {college.college_name}
-              </h2>
-              <p className="text-base font-inter  my-1 capitalize text-gray-600">
-                <LuPin className="inline-block mr-1" />
-                {college.location}
-              </p>
-              <p className="text-sm font-sora font-medium ">
-                Type: {college.type}
-              </p>
-              <p className="text-base mt-4 font-inter ">
-                1st Year Fees: {college.fees || "N/A"}
-              </p>
-              <Image
-                src="/hat.png"
-                width={200}
-                height={200}
-                alt="jobs"
-                className="absolute opacity-10  -right-5  top-16 w-32 h-32"
-              />
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {colleges.map((college) => (
+              <div
+                key={college.id}
+                className="border rounded-lg p-4 border-b-4 border-b-blue-500 shadow-sm hover:shadow-md bg-white relative overflow-hidden flex flex-col h-[290px]"
+              >
+                {/* <div className="w-40 h-20 rounded-full absolute -top-7 -left-5 bg-blue-500 opacity-15 blur-xl"></div> */}
+                <h2 className="font-semibold text-lg font-inter tracking-tight line-clamp-2  capitalize">
+                  {college.college_name}
+                </h2>
+                <p className="text-base font-inter  my-1 capitalize text-gray-600">
+                  <LuPin className="inline-block mr-1" />
+                  {college.location}
+                </p>
+                <p className="text-sm font-sora font-medium ">
+                  Type: {college.type}
+                </p>
+                <p className="text-base mt-4 font-inter ">
+                  1st Year Fees: {college.fees || "N/A"}
+                </p>
+                <Image
+                  src="/hat.png"
+                  width={200}
+                  height={200}
+                  alt="jobs"
+                  className="absolute opacity-10  -right-5  top-16 w-32 h-32"
+                />
 
-              <p className="text-base mt-2 font-inter ">
-                Highest Placement: {college.placement || "N/A"}
-              </p>
-              <div className="flex flex-wrap gap-2 mt-auto">
-                <span className="font-inter font-semibold text-blue-500">
-                  {" "}
-                  Best Suited For:
-                </span>
-                {college.best_suit_for.map((course, idx) => (
-                  <span
-                    key={idx}
-                    className="px-2 py-1 bg-blue-100 text-blue-700 rounded-md text-xs font-inter uppercase"
-                  >
-                    {course}
+                <p className="text-base mt-2 font-inter ">
+                  Highest Placement: {college.placement || "N/A"}
+                </p>
+                <div className="flex flex-wrap gap-2 mt-auto">
+                  <span className="font-inter font-semibold text-blue-500">
+                    {" "}
+                    Best Suited For:
                   </span>
-                ))}
+                  {college.best_suit_for.map((course, idx) => (
+                    <span
+                      key={idx}
+                      className="px-2 py-1 bg-blue-100 text-blue-700 rounded-md text-xs font-inter uppercase"
+                    >
+                      {course}
+                    </span>
+                  ))}
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
 
-        {/* Load More */}
-        <div className="flex justify-center mt-6">
-          <Button
-            disabled={loading}
-            variant="outline"
-            onClick={() => {
-              const nextPage = page + 1;
-              setPage(nextPage);
-              loadMoreColleges(nextPage, false, searchQuery, collegeType, nearbyActive);
-            }}
-            className="px-4 py-2  disabled:opacity-50"
-          >
-            {loading ? "Loading..." : "Load More"}
-          </Button>
-        </div>
+          {/* Load More */}
+          <div className="flex justify-center mt-6">
+            <Button
+              disabled={loading}
+              variant="outline"
+              onClick={() => {
+                const nextPage = page + 1;
+                setPage(nextPage);
+                loadMoreColleges(nextPage, false, searchQuery, collegeType, nearbyActive);
+              }}
+              className="px-4 py-2  disabled:opacity-50"
+            >
+              {loading ? "Loading..." : "Load More"}
+            </Button>
+          </div>
         </>
       )}
 
@@ -518,7 +529,7 @@ export default function CollegesList() {
 
                 <div className="bg-blue-50 border border-blue-400 px-3 py-6 rounded-md mt-auto">
                   <p className="text-gray-800 font-inter text-center text-base">
-                   Make sure you answer the right questions so to get the most accurate results.
+                    Make sure you answer the right questions so to get the most accurate results.
                   </p>
                 </div>
               </div>

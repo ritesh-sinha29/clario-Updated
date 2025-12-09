@@ -51,12 +51,14 @@ import { useUserData } from "@/context/UserDataProvider";
 import { useSidebar } from "@/components/ui/sidebar";
 
 interface Job {
+  id?: string;
   title: string;
   company_name: string;
   location: string;
   via: string;
   description: string;
-  apply_options: { title: string; link: string }[];
+  apply_options?: { title: string; link: string }[];
+  apply_link?: string;
 }
 
 // demo data just-------------
@@ -207,10 +209,12 @@ export default function CareerTabsDemo() {
     const fetchJobs = async () => {
       try {
         setLoading(true);
-        const res = await axios.get<Job[]>(
-          `/api/jobs?q=${encodeURIComponent(quizData.selectedCareer)}`
+        // Use Azure Search API with automatic fallback to SerpAPI
+        const res = await axios.get<{ source: string; jobs: Job[]; totalCount: number }>(
+          `/api/azure-search/jobs?q=${encodeURIComponent(quizData.selectedCareer)}`
         );
-        setJobs(res.data);
+        console.log(`Jobs fetched from: ${res.data.source}`);
+        setJobs(res.data.jobs);
       } catch (error) {
         console.error("Error fetching jobs:", error);
       } finally {
@@ -305,14 +309,13 @@ export default function CareerTabsDemo() {
 
   return (
     <div
-      className={` ${
-        sidebarOpen ? "max-w-[1120px]" : "max-w-[1280px]"
-      } mx-auto p-6 mb-20`}
+      className={` ${sidebarOpen ? "max-w-[1120px]" : "max-w-[1280px]"
+        } mx-auto p-6 mb-20`}
     >
       <div className="w-full my-4 text-center bg-gradient-to-br from-blue-300 to-pink-300 py-12 rounded-lg relative overflow-hidden">
         {activeTab === "jobs" && (
           <>
-           <Image
+            <Image
               src="/ca2.png"
               alt="ca1"
               width={150}
@@ -355,7 +358,7 @@ export default function CareerTabsDemo() {
         )}
         {activeTab === "courses" && (
           <>
-           <Image
+            <Image
               src="/ca1.png"
               alt="ca1"
               width={200}
@@ -499,7 +502,7 @@ export default function CareerTabsDemo() {
                         variant="outline"
                       >
                         <a
-                          href={job.apply_options[0].link}
+                          href={job.apply_link || job.apply_options?.[0]?.link || "#"}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="font-inter text-sm inline-block cursor-pointer"
