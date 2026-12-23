@@ -3,7 +3,6 @@
 > **Clarity today, Success follows tomorrow**
 
 [![Demo Video](https://img.shields.io/badge/Demo-Watch%20Video-red?style=for-the-badge&logo=youtube)](https://youtu.be/09U9jo7paM4?si=jtQDJx4F8rH7mFd-)
-[![Live Demo](https://img.shields.io/badge/Live-Demo-blue?style=for-the-badge&logo=vercel)]( - )
 
 An AI-powered career guidance platform that helps students navigate their career journey from confusion to clarity. Built by **Team ROX** for multiple hackathons including Build with Gemini, IIT Bombay Techfest 2025, and SatHack.
 
@@ -175,7 +174,7 @@ Unlike other platforms that provide isolated solutions, Clario offers:
 
 1. **Clone the repository**
 ```bash
-git clone https://github.com/ritesh-sinha29/clario-ai-powered-career-guidance-app
+git clone https://github.com/ritesh-sinha29/Imagine-Cup-Clario
 cd clario-ai-powered-career-guidance-app
 ```
 
@@ -305,6 +304,21 @@ G --> H[Market Ready]
 
 ---
 
+## 🛠️ Getting Started
+
+Prerequisites: Node.js 20+ and npm.
+
+```bash
+git clone https://github.com/ritesh-sinha29/Imagine-Cup-Clario.git
+cd Imagine-Cup-Clario
+npm install
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000). Copy your API keys (Gemini, Supabase, etc.) into a local `.env.local` file before using the AI features — never commit that file. Other scripts: `npm run build`, `npm run start`, `npm run lint`.
+
+---
+
 ## 🤝 Contributing
 
 We welcome contributions! Please follow these steps:
@@ -346,6 +360,6 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 *Transforming career confusion into clarity*
 
-[![GitHub Stars](https://img.shields.io/github/stars/ritesh-sinha29/clario-ai-powered-career-guidance-app?style=social)](https://github.com/ritesh-sinha29/clario-ai-powered-career-guidance-app)
+[![GitHub Stars](https://img.shields.io/github/stars/ritesh-sinha29/Imagine-Cup-Clario?style=social)](https://github.com/ritesh-sinha29/Imagine-Cup-Clario)
 
 </div>
